@@ -84,8 +84,10 @@ const game = (page) => page.evaluate(() => window.TicTacToe3D.game());
 const count = (cells, mark) => cells.filter((c) => c === mark).length;
 
 async function ready(page, in3d) {
-  await page.waitForFunction(() => !document.getElementById('move').disabled, null, { timeout: 120000 });
-  await page.waitForFunction(() => document.getElementById('terminal').textContent.endsWith('like a1 or B2.\n'), null, { timeout: 180000 });
+  await page.waitForFunction(() => !document.getElementById('move').disabled, null, { timeout: 180000 });
+  // the input opens only once the game has asked for a move: never over the loading message
+  const atEnable = await terminal(page);
+  if (!atEnable.endsWith(PROMPT_END)) throw new Error(`the input was enabled before the game's prompt: ${JSON.stringify(atEnable.slice(-80))}`);
   if (in3d) await page.waitForFunction(() => window.TicTacToe3D.showing(), null, { timeout: 180000 });
   await page.waitForTimeout(600);
 }
