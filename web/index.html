@@ -211,7 +211,16 @@
 
     // Natives for BrowserMain (web/java/BrowserMain.java). CheerpJ suspends the Java
     // thread until the returned promise resolves, so readLine() blocks like a console.
+    // The input stays disabled until the game's first call here: starting the JVM
+    // takes much longer than downloading the jar, and until it has, no board or
+    // prompt is on the screen to answer.
+    var asked = false;
     async function Java_BrowserMain_readLine(lib) {
+      if (!asked) {
+        asked = true;
+        setInputEnabled(true);
+        input.focus();
+      }
       if (queuedLines.length > 0) {
         return queuedLines.shift();
       }
@@ -272,8 +281,6 @@
           throw new Error("tic-tac-toe.jar could not be downloaded (HTTP " + response.status + ")");
         }
         cheerpOSAddStringFile("/str/tic-tac-toe.jar", new Uint8Array(await response.arrayBuffer()));
-        setInputEnabled(true);
-        input.focus();
         var exitCode = await cheerpjRunMain("BrowserMain", "/str/tic-tac-toe.jar");
         append("\n[The game exited with code " + exitCode + ". Reload the page to play again.]\n");
       } catch (error) {
