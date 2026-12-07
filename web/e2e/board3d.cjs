@@ -206,6 +206,15 @@ async function playOut(page, how) {
       await page.screenshot({ path: path.join(shots, 'tic-tac-toe-java-3d-phone-start.png') });
       const box = await page.locator('#relay').boundingBox();
       check(box.width <= 390 - 32 + 1 && box.x >= 15, 'phone: the board fits the screen with its gutter (' + Math.round(box.width) + ' px)');
+      // the narrowest phones: the text field's placeholder is shown whole
+      await t.page.setViewportSize({ width: 320, height: 640 });
+      const ph = await t.page.evaluate(() => {
+        const i = document.getElementById('move'), s = getComputedStyle(i), c = document.createElement('canvas').getContext('2d');
+        c.font = s.font;
+        return { text: c.measureText(i.placeholder).width, room: i.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) };
+      });
+      check(ph.text <= ph.room, 'phone, 320 px: the move placeholder fits (' + Math.round(ph.text) + ' of ' + Math.round(ph.room) + ' px)');
+      await t.page.setViewportSize({ width: 390, height: 844 });
       const g = await playOut(page, 'tap');
       check(!!g.result, 'phone: taps on tiles play a game to a result (' + g.result + ')');
       await page.waitForTimeout(500);
