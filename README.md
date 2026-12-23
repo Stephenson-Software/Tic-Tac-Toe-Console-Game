@@ -10,6 +10,9 @@ the other browser games at <https://danielstephenson.dev/play>. It runs the same
 browser with [CheerpJ](https://cheerpj.com) (Leaning Technologies), loaded from CheerpJ's official
 CDN under its Community License.
 
+On arcade, the page announces how far a visit got, as an `arcade:reached` event that arcade
+counts without saying who: `first-move`, `first-game` and `first-win`.
+
 The browser build lives in `web/`:
 
 - `web/java/BrowserMain.java` is a browser-only entry point. CheerpJ offers no interactive

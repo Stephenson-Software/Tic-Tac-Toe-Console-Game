@@ -60,6 +60,8 @@ async function open(browser, url, device, init) {
   }
   const page = await context.newPage();
   if (init) await page.addInitScript(init);
+  // the arcade's play milestones, as the page announces them
+  await page.addInitScript(() => { window.__reached = []; window.addEventListener('arcade:reached', (e) => window.__reached.push(e.detail)); });
   const errors = [], wasm = [];
   page.on('console', (m) => {
     if (m.type() !== 'error') return;
@@ -119,10 +121,18 @@ async function answered(page, before) {
 }
 
 // Plays free cells on the board until the game ends.
+async function checkMilestones(page) {
+  const want = ['first-move', 'first-game'];
+  if ((await terminal(page)).includes('You won!')) want.push('first-win');
+  const got = await page.evaluate(() => window.__reached);
+  if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(`milestones ${JSON.stringify(got)}, wanted ${JSON.stringify(want)}`);
+  console.log('ok milestones ' + got.join(' '));
+}
+
 async function playOut(page, how) {
   for (let moves = 0; moves < 9; moves++) {
     const g = await game(page);
-    if (g.result) return g;
+    if (g.result) { await checkMilestones(page); return g; }
     const free = g.cells.findIndex((c) => !c);
     const before = (await terminal(page)).length;
     await press(page, how, free);
@@ -144,6 +154,7 @@ async function playOut(page, how) {
       const { page } = t;
       await ready(page, true);
       check(true, 'desktop: starts in 3D beside the console');
+      check((await page.evaluate(() => window.__reached)).length === 0, 'desktop: no milestone before a move');
       await page.screenshot({ path: path.join(shots, 'tic-tac-toe-java-3d-desktop-start.png') });
       let before = (await terminal(page)).length;
       await press(page, 'click', 4);

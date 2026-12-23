@@ -195,6 +195,19 @@
     var waiting = null;     // resolves the pending readLine() call
     var output = "";        // what the game has printed (not the echoed input), for the 3D board
 
+    // Play milestones: the page announces how far a visit got, and arcade counts it without
+    // saying who.
+    var announced = {};
+    function reached(id) {
+      if (announced[id]) return;
+      announced[id] = true;
+      try {
+        window.dispatchEvent(new CustomEvent("arcade:reached", { detail: id }));
+      } catch (error) {
+        // a lost count is acceptable; a stopped game is not
+      }
+    }
+
     function append(text) {
       if (!loaded) {
         terminal.textContent = "";
@@ -230,6 +243,8 @@
     async function Java_BrowserMain_write(lib, text) {
       append(text);
       output = (output + text).slice(-4096);
+      if (/You won!|You lost!|It was a tie!/.test(text)) reached("first-game");
+      if (text.indexOf("You won!") !== -1) reached("first-win");
       if (window.TicTacToe3D) window.TicTacToe3D.output(output);
     }
 
@@ -237,6 +252,7 @@
     // button sends, and what a click or tap on the 3D board types.
     function typeLine(line) {
       append(line + "\n");
+      if (/^\s*[a-c][1-3](\s|$)/i.test(line)) reached("first-move");
       if (waiting) {
         var resolve = waiting;
         waiting = null;
